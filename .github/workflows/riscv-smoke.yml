@@ -47,6 +47,7 @@ jobs:
       # Plain-git clone: works even when JavaScript actions do not.
       - name: Clone repository
         run: |
+          rm -rf repo  # self-hosted workspaces persist between runs
           git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" repo
           git -C repo log -1 --oneline
 
