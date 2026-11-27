@@ -1,0 +1,62 @@
+name: RISC-V Runner Smoke Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: [self-hosted, riscv64]
+    timeout-minutes: 15
+    steps:
+      - name: System info
+        run: |
+          uname -a
+          cat /etc/os-release
+
+      - name: Assert riscv64
+        run: |
+          a="$(arch)"
+          echo "arch: $a"
+          if [ "$a" != "riscv64" ]; then
+            echo "::error::Expected riscv64, got $a"
+            exit 1
+          fi
+
+      # actions/setup-node has no riscv64 build. The runner bundles Node 24 under
+      # externals/, which is not on PATH; this step's parent process is Runner.Worker,
+      # so derive the runner root from its executable path.
+      - name: Node version
+        run: |
+          if command -v node >/dev/null; then
+            echo "system node: $(node --version)"
+          fi
+          runner_root="$(dirname "$(dirname "$(readlink -f /proc/$PPID/exe)")")"
+          echo "runner root: $runner_root"
+          bundled="$runner_root/externals/node24/bin/node"
+          if [ -x "$bundled" ]; then
+            echo "bundled node24: $("$bundled" --version) ($("$bundled" -p process.arch))"
+          else
+            echo "::warning::Bundled node24 not found at $bundled"
+          fi
+
+      # actions/checkout is deliberately avoided; clone manually with plain git.
+      - name: Clone repository
+        run: |
+          git clone --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" repo
+          git -C repo log -1 --oneline
+
+      - name: Compute sanity check
+        run: |
+          python3 --version
+          python3 -c "s = sum(range(1_000_000)); print(s); assert s == 499999500000"
+
+      - name: Resources
+        run: |
+          df -h /
+          free -h
+          nproc
