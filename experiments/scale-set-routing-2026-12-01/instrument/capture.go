@@ -22,6 +22,10 @@ func newCapture(command, name string) *http.Client {
 }
 
 func (c *capture) RoundTrip(req *http.Request) (*http.Response, error) {
+	poll := req.Method == http.MethodGet && req.Header.Get(scaleset.HeaderScaleSetMaxCapacity) != ""
+	if poll {
+		emit("poll_request", map[string]any{"scaleSet": c.setName, "header": scaleset.HeaderScaleSetMaxCapacity, "capacity": req.Header.Get(scaleset.HeaderScaleSetMaxCapacity), "lastMessageId": req.URL.Query().Get("lastMessageId")})
+	}
 	setRequest := strings.Contains(req.URL.Path, "/_apis/runtime/runnerscalesets/")
 	patch := c.patch != nil && req.Method == http.MethodPatch && setRequest
 	if patch {
@@ -34,7 +38,6 @@ func (c *capture) RoundTrip(req *http.Request) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	poll := req.Method == http.MethodGet && req.Header.Get(scaleset.HeaderScaleSetMaxCapacity) != ""
 	get := setRequest && req.Method == http.MethodGet && (c.command == "status" || c.command == "status-loop" || c.command == "disable")
 	if !poll && !patch && !get {
 		return resp, nil

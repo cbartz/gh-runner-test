@@ -122,5 +122,5 @@ func run() error {
 }
 
 func experimentName(name string) bool {
-	return (strings.HasPrefix(name, "grt-") || strings.HasPrefix(name, "grt2-")) && strings.HasPrefix(name, os.Getenv("GRT_PREFIX"))
+	return (strings.HasPrefix(name, "grt-") || strings.HasPrefix(name, "grt2-") || strings.HasPrefix(name, "grt3-")) && strings.HasPrefix(name, os.Getenv("GRT_PREFIX"))
 }

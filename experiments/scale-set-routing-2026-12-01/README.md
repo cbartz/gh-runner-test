@@ -27,6 +27,23 @@ pre-disable backlog *and* a random fraction of new jobs (≈ 1/6 in our sample) 
 ~300 s hold expires before the job re-routes to a live set. Jobs that match only the
 disabled set's name queue indefinitely until it is re-enabled.
 
+## Round 3 — a better drain: the capacity-zero heartbeat
+
+A live listener polling with `X-ScaleSetMaxCapacity: 0` is a hard "admit nothing":
+GitHub sent it **zero** job messages (0/8 fresh placements, 0 re-dispatches, every poll
+HTTP 202), while the same session flipped 0→8 released six stranded jobs — including five
+re-dispatches with their original broker GUIDs — **0.689 s** after the first capacity-8
+poll. Stranded jobs wait in a backlog that is capacity-gated at delivery time.
+
+**GARM recipe for a clean drain:** keep the scale set **enabled** and update it to
+`--max-runners=0 --min-idle-runners=0`. GARM's update path accepts a zero max on existing
+sets (creation rejects it — `runner/scalesets.go:149–165` vs `params/requests.go:733`),
+polls at capacity 0, holds the count at zero, and is fully reversible. No 5-minute
+pothole for unlucky dispatches, no idle runners absorbing jobs. Caveats: lowering
+`max_runners` restarts GARM's listener briefly (`workers/scaleset/scaleset.go:785–795`);
+jobs assigned *before* the flip still burn their ~300 s hold; and jobs targeting only
+this set's name pool until capacity returns.
+
 ## Context
 
 Empirical characterization of how GitHub.com routes workflow jobs between runner
@@ -42,6 +59,7 @@ routing timelines. Summary of verdicts:
 | Dispatch to same-label scale sets | One-of-N, arbitrary (3:1 split, n=4). Each job appeared on exactly one listener |
 | Job already assigned when the set's session is deleted | Re-assigned to a same-label standby after **~300.5 s**; its idle runner completed it |
 | **New** jobs dispatched after the session deletion | **Also routed to the dead set** (2/12 in the tested config), each paying one ~300 s cycle before hopping to the live set |
+| **Capacity-zero heartbeat** (live session polling `X-ScaleSetMaxCapacity: 0`) | **Zero placements** — 0/8 fresh, 0 re-dispatches, every poll HTTP 202. Same session flipped 0→8 released 6 stranded jobs in **0.689 s** |
 | Idle runner on a session-less set | Still receives and completes jobs (assignment is listener-independent) |
 | `PATCH {"enabled": false}` on the scale set | Silently ignored (HTTP 200, field stays `true`) |
 | Assignment hold time | ~300.5 s constant (all observations 292–307 s); no increasing backoff observed |
@@ -49,9 +67,10 @@ routing timelines. Summary of verdicts:
 
 Files:
 
-- `report.md` — full report, rounds 1 and 2, with timeline tables
+- `report.md` — full report, rounds 1–3, with timeline tables
 - `messages.jsonl` — round 1 raw broker/admin event log
 - `messages-round2.jsonl` — round 2 raw event log
+- `messages-round3.jsonl` — round 3 raw event log
 - `job-events.csv` — one row per workflow job: dispatch, assignments, hops, outcome
 - `instrument/` — the Go driver (built on `github.com/actions/scaleset`) and
   orchestration scripts used to run the experiment

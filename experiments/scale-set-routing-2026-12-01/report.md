@@ -120,3 +120,61 @@ UTC on the experiment date. Dispatch is `created_at` from the Actions Jobs API (
 Verified at 11:19:19.145226Z: no Round 2 scale sets, runner registrations, workflow runs, branch ref, runner processes, binaries, or release archive remained. The Round 2 workflow metadata lookup also returned HTTP 404.
 
 Round 2 raw events: `messages-round2.jsonl`. The existing `job-events.csv` includes one added row per Round 2 job.
+
+## Round 3 — Capacity-zero heartbeat
+
+**H5 supported for fresh jobs in this test:** Q received **0/8** first placements from Phase B dispatches, versus **4/6** after raising Q to capacity 8 on the same session. Phase B: 7 first placements observed on P; 1 had no first placement observed during the zero interval.
+For 0/8 the exact one-sided 95% binomial upper bound is **31.2%** under independent trials with a common probability. Shared queues and saturation make that a descriptive benchmark, not a population guarantee. A job still queued when the capacity changed contributes only to the finite-window result.
+**Redispatch:** while Q advertised zero, P produced 9 timeout cancellations for 9 distinct jobs; 4 P→P and **0 P→Q** redispatches were observed. After the flip, **9 P→Q** redispatches were observed. Seeing P→Q only after the same-session flip supports a capacity effect on this backlog.
+The strongest comparison happened **before the first Phase C job was dispatched**. Q’s first capacity-8 poll delivered six Phase B jobs: five P→Q redispatches (B-01 through B-05, with their original broker GUIDs) and the first observed placement of B-08. The server assigned all six to Q about **0.689 s** after the capacity-8 request. All 20 jobs remained queued at the final cutoff because there were no runners; their workflow cancellations happened during cleanup.
+P remained live at capacity 8. This experiment did not test a configuration with no eligible alternative, and finite observations do not establish indefinite cycling.
+
+### Protocol and controls
+
+Branch `grt3-1796131205-branch`, P `grt3-1796131205-p`, Q `grt3-1796131205-q`, label `grt3-1796131205-shared`. No runners were registered. The SDK reference listener accepts zero; the Go driver added `--capacity` and reread an atomic capacity file between polls so the session, cursor and process could stay in place. P kept capacity 8 across the experiment. The backlog remained queued across phases; no test run was explicitly canceled before the final cutoff.
+- **A (Q silent):** 0/6 placements observed or inferred on Q; all six first appeared on P. This sample did not replicate Round 2’s silent-set placements. Round 2’s silent set had a session deleted before dispatch; Q had not yet opened a session in this phase.
+- **B:** first Q request at 13:32:41.591481888Z carried literal `X-ScaleSetMaxCapacity: 0`. 19 requests, HTTP responses {202: 19}, broker message types {}, successful ACKs for 0 delivered batches.
+- **C:** first Q request at 13:48:39.975549882Z carried literal `X-ScaleSetMaxCapacity: 8`. 25 requests, HTTP responses {200: 11, 202: 13}, broker message types {'JobAssigned': 20, 'JobCompleted': 12}, successful ACKs for 11 delivered batches.
+- Q session creation returned statistics `{"totalAvailableJobs":0,"totalAcquiredJobs":0,"totalAssignedJobs":0,"totalRunningJobs":0,"totalRegisteredRunners":0,"totalBusyRunners":0,"totalIdleRunners":0}`. The flip preserved session ID `ca042a59-2ba7-4bf9-a2b6-7dca9b8143cc` and PID `1116585`.
+- **A:** 668.8 s total, 486.9 s after last dispatch; 91 Q admin samples (max gap 9.2 s); Q peaks `{"totalAcquiredJobs":0,"totalAssignedJobs":0,"totalAvailableJobs":0,"totalBusyRunners":0,"totalIdleRunners":0,"totalRegisteredRunners":0,"totalRunningJobs":0}`; P peak assigned 6.
+- **B:** 860.4 s total, 606.5 s after last dispatch; 117 Q admin samples (max gap 8.1 s); Q peaks `{"totalAcquiredJobs":0,"totalAssignedJobs":0,"totalAvailableJobs":0,"totalBusyRunners":0,"totalIdleRunners":0,"totalRegisteredRunners":0,"totalRunningJobs":0}`; P peak assigned 8.
+- **C:** 787.4 s total, 605.3 s after last dispatch; 107 Q admin samples (max gap 8.1 s); Q peaks `{"totalAcquiredJobs":0,"totalAssignedJobs":8,"totalAvailableJobs":0,"totalBusyRunners":8,"totalIdleRunners":0,"totalRegisteredRunners":0,"totalRunningJobs":0}`; P peak assigned 8.
+Administrative `totalBusyRunners` was nonzero with zero registered runners, as in Round 2. Busy counts are not proof of runners.
+
+### Scope of the GARM inference
+
+Repository source at `ae281e37` passes the configured maximum into each poll (`workers/scaleset/scaleset_listener.go:277`). Creation rejects `max_runners=0` (`params/requests.go:733`); the existing-set update accepts a zero maximum when `min_idle_runners=0` (`runner/scalesets.go:149–165`). Lowering the maximum stops and restarts the GARM listener (`workers/scaleset/scaleset.go:785–795`), so the transition can include a silent interval. This trial measured the GitHub broker directly, without GARM, and did not test already registered idle runners.
+
+### Per-job placements
+
+UTC on 2026-12-01. A/B/C on each placement is the capacity interval at the server assignment timestamp, which can differ from the job’s dispatch phase. `First observed` is fresh when no earlier attempt is evidenced; silent Q can hide sub-sample transitions. Retry count is the observed lower bound. `Canceled messages` counts broker assignment cancellations before the experiment cutoff, not workflow cancellations during teardown.
+
+| Probe | Jobs API ID | Job created | Placements (set/interval, kind, UTC) | Retries / canceled messages | At phase end → final cutoff |
+|---|---:|---|---|---:|---|
+| A-01 | 142670648504 | 13:21:34Z | P/A first observed 13:21:34.86027263Z, request 0<br>P/A redispatch 13:26:35.461391315Z (+300.601 s), request 0<br>P/A redispatch 13:31:36.1198693Z (+300.658 s), request 0 | 2 / 2 | queued → queued |
+| A-02 | 142671016761 | 13:22:10Z | P/A first observed 13:22:10.7298785Z, request 0<br>P/A redispatch 13:27:11.276320373Z (+300.546 s), request 0<br>P/A redispatch 13:32:11.835359965Z (+300.559 s), request 0 | 2 / 2 | queued → queued |
+| A-03 | 142671396336 | 13:22:46Z | P/A first observed 13:22:47.045033268Z, request 0<br>P/A redispatch 13:27:47.629054389Z (+300.584 s), request 0<br>P/B redispatch 13:32:48.147239186Z (+300.518 s), request 0 | 2 / 2 | queued → queued |
+| A-04 | 142671768956 | 13:23:22Z | P/A first observed 13:23:22.991904624Z, request 0<br>P/A redispatch 13:28:23.671066135Z (+300.679 s), request 0<br>P/B redispatch 13:33:24.236162507Z (+300.565 s), request 0 | 2 / 2 | queued → queued |
+| A-05 | 142672143209 | 13:23:58Z | P/A first observed 13:23:58.713004405Z, request 0<br>P/A redispatch 13:28:59.250932153Z (+300.538 s), request 0<br>P/B redispatch 13:33:59.817727657Z (+300.567 s), request 0 | 2 / 2 | queued → queued |
+| A-06 | 142672514259 | 13:24:34Z | P/A first observed 13:24:34.610109017Z, request 0<br>P/A redispatch 13:29:35.170724826Z (+300.561 s), request 0<br>P/B redispatch 13:34:35.710350503Z (+300.54 s), request 0 | 2 / 2 | queued → queued |
+| B-01 | 142678186180 | 13:33:36Z | P/B first observed 13:33:36.576204365Z, request 0<br>Q/C redispatch 13:48:40.6642748Z (+904.088 s), request 0<br>Q/C redispatch 13:53:41.248461813Z (+300.584 s), request 0 | 2 / 2 | queued → queued |
+| B-02 | 142678562561 | 13:34:12Z | P/B first observed 13:34:12.814516854Z, request 0<br>Q/C redispatch 13:48:40.664289833Z (+867.85 s), request 0<br>P/C redispatch 13:54:22.057578871Z (+341.393 s), request 0 | 2 / 2 | queued → queued |
+| B-03 | 142678938925 | 13:34:48Z | P/B first observed 13:38:37.121257934Z, request 0<br>Q/C redispatch 13:48:40.664302934Z (+603.543 s), request 0<br>Q/C redispatch 13:53:41.248481088Z (+300.584 s), request 0 | 2 / 2 | queued → queued |
+| B-04 | 142679312021 | 13:35:23Z | P/B first observed 13:39:13.454705031Z, request 0<br>Q/C redispatch 13:48:40.664319774Z (+567.21 s), request 0<br>Q/C redispatch 13:54:15.101035141Z (+334.437 s), request 0 | 2 / 2 | queued → queued |
+| B-05 | 142679696032 | 13:36:00Z | P/B first observed 13:43:37.667487267Z, request 0<br>Q/C redispatch 13:48:40.664333868Z (+302.997 s), request 0<br>Q/C redispatch 13:53:46.10733385Z (+305.443 s), request 0 | 2 / 2 | queued → queued |
+| B-06 | 142680073906 | 13:36:36Z | P/B first observed 13:44:14.013239554Z, request 0<br>Q/C redispatch 13:49:14.566138058Z (+300.553 s), request 0<br>Q/C redispatch 13:58:41.855054698Z (+567.289 s), request 0 | 2 / 2 | queued → queued |
+| B-07 | 142680451342 | 13:37:11Z | P/B first observed 13:48:38.244534781Z, request 0<br>Q/C redispatch 13:53:41.248439234Z (+303.004 s), request 0 | 1 / 2 | queued → queued |
+| B-08 | 142680833345 | 13:37:48Z | Q/C first observed 13:48:40.664235759Z, request 0<br>P/C redispatch 13:58:39.460513415Z (+598.796 s), request 0 | 1 / 1 | queued → queued |
+| C-01 | 142687815303 | 13:48:44Z | Q/C first observed 13:48:45.52082342Z, request 0<br>Q/C redispatch 13:58:41.855031971Z (+596.334 s), request 0 | 1 / 1 | queued → queued |
+| C-02 | 142688201613 | 13:49:20Z | P/C first observed 13:49:21.436484826Z, request 0<br>Q/C redispatch 13:58:41.855072657Z (+560.419 s), request 0 | 1 / 1 | queued → queued |
+| C-03 | 142688587474 | 13:49:56Z | P/C first observed 13:53:38.789122902Z, request 0<br>Q/C redispatch 13:58:41.855092727Z (+303.066 s), request 0 | 1 / 1 | queued → queued |
+| C-04 | 142688971816 | 13:50:32Z | Q/C first observed 13:53:41.248358697Z, request 0 | 0 / 1 | queued → queued |
+| C-05 | 142689374949 | 13:51:09Z | Q/C first observed 13:53:41.248390486Z, request 0 | 0 / 1 | queued → queued |
+| C-06 | 142689766334 | 13:51:44Z | Q/C first observed 13:53:41.248414866Z, request 0 | 0 / 1 | queued → queued |
+
+### Round 3 cleanup
+
+Verified at 14:05:27.681421Z: no experiment scale sets, runner registrations, workflow runs, branch, runner processes, or runner binaries/archive remained.
+The exact workflow metadata lookup returned HTTP 404. Cleanup canceled and deleted all 20 experiment workflow runs and deleted the skipped bootstrap run.
+
+Raw events: `messages-round3.jsonl`; appended per-job rows: `job-events.csv`.

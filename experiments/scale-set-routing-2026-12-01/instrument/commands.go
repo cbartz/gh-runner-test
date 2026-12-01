@@ -4,7 +4,10 @@ import (
 	"bufio"
 	"context"
 	"errors"
+	"flag"
 	"fmt"
+	"io"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -110,6 +113,21 @@ func command(ctx context.Context, client *scaleset.Client, groupID int, cmd, nam
 }
 
 func session(ctx context.Context, client *scaleset.Client, set *scaleset.RunnerScaleSet, cmd string, args []string) (err error) {
+	capacity := 8
+	capacityFile := ""
+	if cmd == "session" {
+		flags := flag.NewFlagSet("session", flag.ContinueOnError)
+		flags.SetOutput(io.Discard)
+		flags.IntVar(&capacity, "capacity", 8, "initial advertised capacity (0 to MaxInt32)")
+		flags.StringVar(&capacityFile, "capacity-file", "", "reread the advertised capacity before each poll")
+		if err := flags.Parse(args); err != nil {
+			return err
+		}
+		if capacity < 0 || capacity > math.MaxInt32 {
+			return fmt.Errorf("capacity must be between 0 and MaxInt32")
+		}
+		args = flags.Args()
+	}
 	fields := map[string]any{"scaleSet": set.Name, "scaleSetID": set.ID, "pid": os.Getpid()}
 	listener, err := client.MessageSessionClient(ctx, set.ID, set.Name)
 	if err != nil {
@@ -149,9 +167,22 @@ func session(ctx context.Context, client *scaleset.Client, set *scaleset.RunnerS
 		}
 		return acquire(ids)
 	}
-	capacity := 8
 	lastID := 0
 	for ctx.Err() == nil {
+		if capacityFile != "" {
+			data, err := os.ReadFile(capacityFile)
+			if err != nil {
+				return err
+			}
+			next, err := strconv.ParseInt(strings.TrimSpace(string(data)), 10, 32)
+			if err != nil || next < 0 {
+				return fmt.Errorf("capacity file must contain an integer between 0 and MaxInt32")
+			}
+			if int(next) != capacity {
+				emit("capacity_changed", map[string]any{"scaleSet": set.Name, "sessionID": listener.Session().SessionID.String(), "from": capacity, "to": next, "pid": os.Getpid()})
+				capacity = int(next)
+			}
+		}
 		msg, err := listener.GetMessage(ctx, lastID, capacity)
 		if ctx.Err() != nil {
 			return nil
