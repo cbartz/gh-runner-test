@@ -1,5 +1,34 @@
 # Scale set job-routing experiment — 2026-12-01
 
+## TL;DR — what happens when you disable a scale set
+
+Jobs **are re-routed** to other scale sets with the same labels — but they are not re-routed
+immediately, and a disabled scale set remains a valid dispatch target:
+
+1. **Dispatch is one-of-N, arbitrary.** A job matching several scale sets is assigned to
+   exactly one of them within ~1–7 s. No broadcast, no balancing, not configurable.
+2. **Every assignment holds the job for ~300 seconds.** If no runner claims it within that
+   window, the assignment is cancelled and the job re-enters dispatch. The interval was
+   constant in every observation (292–307 s); we never saw the "incremental delays" the
+   SDK README mentions.
+3. **A disabled scale set still wins new jobs.** With a same-label live set available,
+   2 of 12 newly dispatched jobs were placed on the disabled set (no listener, no runners)
+   and paid one 300 s cycle before hopping over. The other 10 went straight to the live set.
+4. **Idle runners don't need the listener.** A set with a registered idle runner but no
+   listener still receives and completes jobs immediately.
+5. **The API's `enabled` flag is a no-op** (`PATCH {"enabled": false}` returns 200 and
+   silently keeps the set enabled). Disabling via the listener (what GARM does) is the
+   only effective mechanism — and only deleting the scale set stops it from winning
+   dispatches.
+
+**Net effect when disabling a scale set with shared labels:** no lost jobs, but the
+pre-disable backlog *and* a random fraction of new jobs (≈ 1/6 in our sample) get up to
+**+5 minutes queue time** each, because they are first assigned to the disabled set whose
+~300 s hold expires before the job re-routes to a live set. Jobs that match only the
+disabled set's name queue indefinitely until it is re-enabled.
+
+## Context
+
 Empirical characterization of how GitHub.com routes workflow jobs between runner
 scale sets that share identical labels, and what happens to jobs matched to a
 scale set whose listener session is deleted (equivalent to disabling the scale
