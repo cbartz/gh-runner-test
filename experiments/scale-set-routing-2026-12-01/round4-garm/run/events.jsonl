@@ -1,0 +1,39 @@
+{"pid": 119562, "capacity": 50, "event": "y_listening", "timestamp": "2026-12-08T06:17:58.502246+00:00"}
+{"id": 1, "scale_set_id": 28, "event": "x_created", "timestamp": "2026-12-08T06:18:00.018822+00:00"}
+{"line": "time=2026-12-08T06:18:03.664Z level=DEBUG msg=\"getting message\" last_message_id=0 max_runners=1 sub_worker=scaleset-listener worker=scaleset-worker-grt4-1796710511-x-1 entity=cbartz/gh-runner-test endpoint=github.com", "event": "x_polling", "timestamp": "2026-12-08T06:18:04.020189+00:00"}
+{"flags": {"enabled": false}, "enabled": null, "max_runners": 1, "min_idle_runners": null, "event": "x_updated", "timestamp": "2026-12-08T06:18:34.088779+00:00"}
+{"phase": "A", "count": 10, "spacing": 30, "tail": 330, "event": "window_start", "timestamp": "2026-12-08T06:18:54.089170+00:00"}
+{"phase": "A", "sample": "grt4-1796710511-a-01", "dispatchedAt": "2026-12-08T06:18:54.089665", "runID": 48001200817, "event": "dispatch", "timestamp": "2026-12-08T06:18:55.887807+00:00"}
+{"phase": "A", "sample": "grt4-1796710511-a-02", "dispatchedAt": "2026-12-08T06:19:25.888343", "runID": 48001274090, "event": "dispatch", "timestamp": "2026-12-08T06:19:27.609180+00:00"}
+{"phase": "A", "sample": "grt4-1796710511-a-03", "dispatchedAt": "2026-12-08T06:19:57.609563", "runID": 48001342842, "event": "dispatch", "timestamp": "2026-12-08T06:19:59.379634+00:00"}
+{"phase": "A", "sample": "grt4-1796710511-a-04", "dispatchedAt": "2026-12-08T06:20:29.380150", "runID": 48001418097, "event": "dispatch", "timestamp": "2026-12-08T06:20:31.070544+00:00"}
+{"phase": "A", "sample": "grt4-1796710511-a-05", "dispatchedAt": "2026-12-08T06:21:01.071187", "runID": 48001492817, "event": "dispatch", "timestamp": "2026-12-08T06:21:02.826030+00:00"}
+{"phase": "A", "sample": "grt4-1796710511-a-06", "dispatchedAt": "2026-12-08T06:21:32.826404", "runID": 48001568838, "event": "dispatch", "timestamp": "2026-12-08T06:21:34.709364+00:00"}
+{"phase": "A", "sample": "grt4-1796710511-a-07", "dispatchedAt": "2026-12-08T06:22:04.709926", "runID": 48001639132, "event": "dispatch", "timestamp": "2026-12-08T06:22:06.513452+00:00"}
+{"phase": "A", "sample": "grt4-1796710511-a-08", "dispatchedAt": "2026-12-08T06:22:36.514003", "runID": 48001713612, "event": "dispatch", "timestamp": "2026-12-08T06:22:38.266484+00:00"}
+{"phase": "A", "sample": "grt4-1796710511-a-09", "dispatchedAt": "2026-12-08T06:23:08.266758", "runID": 48001789489, "event": "dispatch", "timestamp": "2026-12-08T06:23:10.069490+00:00"}
+{"phase": "A", "sample": "grt4-1796710511-a-10", "dispatchedAt": "2026-12-08T06:23:40.069850", "runID": 48001865326, "event": "dispatch", "timestamp": "2026-12-08T06:23:42.167168+00:00"}
+{"phase": "A", "event": "window_end", "timestamp": "2026-12-08T06:29:12.167586+00:00"}
+{"flags": {"enabled": true, "max_runners": 0, "min_idle_runners": 0}, "enabled": true, "max_runners": null, "min_idle_runners": null, "event": "x_updated", "timestamp": "2026-12-08T06:29:12.232606+00:00"}
+{"line": "time=2026-12-08T06:29:15.677Z level=DEBUG msg=\"getting message\" last_message_id=0 max_runners=0 sub_worker=scaleset-listener worker=scaleset-worker-grt4-1796710511-x-1 entity=cbartz/gh-runner-test endpoint=github.com", "event": "x_polling", "timestamp": "2026-12-08T06:29:16.234408+00:00"}
+{"phase": "B", "count": 10, "spacing": 30, "tail": 330, "event": "window_start", "timestamp": "2026-12-08T06:29:16.234599+00:00"}
+{"phase": "B", "sample": "grt4-1796710511-b-01", "dispatchedAt": "2026-12-08T06:29:16.234677", "runID": 48002624315, "event": "dispatch", "timestamp": "2026-12-08T06:29:17.910345+00:00"}
+{"phase": "B", "sample": "grt4-1796710511-b-02", "dispatchedAt": "2026-12-08T06:29:47.910644", "runID": 48002693104, "event": "dispatch", "timestamp": "2026-12-08T06:29:49.690602+00:00"}
+{"phase": "B", "sample": "grt4-1796710511-b-03", "dispatchedAt": "2026-12-08T06:30:19.691285", "runID": 48002770055, "event": "dispatch", "timestamp": "2026-12-08T06:30:21.537560+00:00"}
+{"phase": "B", "sample": "grt4-1796710511-b-04", "dispatchedAt": "2026-12-08T06:30:51.538100", "runID": 48002852647, "event": "dispatch", "timestamp": "2026-12-08T06:30:53.488043+00:00"}
+{"phase": "B", "sample": "grt4-1796710511-b-05", "dispatchedAt": "2026-12-08T06:31:23.488358", "runID": 48002925877, "event": "dispatch", "timestamp": "2026-12-08T06:31:25.252108+00:00"}
+{"phase": "B", "sample": "grt4-1796710511-b-06", "dispatchedAt": "2026-12-08T06:31:55.252637", "runID": 48002993006, "event": "dispatch", "timestamp": "2026-12-08T06:31:57.068404+00:00"}
+{"phase": "B", "sample": "grt4-1796710511-b-07", "dispatchedAt": "2026-12-08T06:32:27.068774", "runID": 48003066472, "event": "dispatch", "timestamp": "2026-12-08T06:32:28.817903+00:00"}
+{"phase": "B", "sample": "grt4-1796710511-b-08", "dispatchedAt": "2026-12-08T06:32:58.818283", "runID": 48003140565, "event": "dispatch", "timestamp": "2026-12-08T06:33:00.645579+00:00"}
+{"phase": "B", "sample": "grt4-1796710511-b-09", "dispatchedAt": "2026-12-08T06:33:30.646074", "runID": 48003212168, "event": "dispatch", "timestamp": "2026-12-08T06:33:32.441088+00:00"}
+{"phase": "B", "sample": "grt4-1796710511-b-10", "dispatchedAt": "2026-12-08T06:34:02.441457", "runID": 48003285793, "event": "dispatch", "timestamp": "2026-12-08T06:34:04.185630+00:00"}
+{"phase": "B", "event": "window_end", "timestamp": "2026-12-08T06:39:34.186236+00:00"}
+{"event": "y_stopped", "timestamp": "2026-12-08T06:39:35.454555+00:00"}
+{"phase": "C", "count": 3, "spacing": 30, "tail": 90, "event": "window_start", "timestamp": "2026-12-08T06:39:45.455030+00:00"}
+{"phase": "C", "sample": "grt4-1796710511-c-01", "dispatchedAt": "2026-12-08T06:39:45.455351", "runID": 48004063093, "event": "dispatch", "timestamp": "2026-12-08T06:39:47.343369+00:00"}
+{"phase": "C", "sample": "grt4-1796710511-c-02", "dispatchedAt": "2026-12-08T06:40:17.343822", "runID": 48004139439, "event": "dispatch", "timestamp": "2026-12-08T06:40:19.143671+00:00"}
+{"phase": "C", "sample": "grt4-1796710511-c-03", "dispatchedAt": "2026-12-08T06:40:49.144053", "runID": 48004213537, "event": "dispatch", "timestamp": "2026-12-08T06:40:51.003421+00:00"}
+{"phase": "C", "event": "window_end", "timestamp": "2026-12-08T06:42:21.003846+00:00"}
+{"flags": {"max_runners": 2}, "enabled": true, "max_runners": 2, "min_idle_runners": null, "event": "x_updated", "timestamp": "2026-12-08T06:42:21.053442+00:00"}
+{"line": "time=2026-12-08T06:42:43.114Z level=DEBUG msg=\"getting message\" last_message_id=100000001 max_runners=2 sub_worker=scaleset-listener worker=scaleset-worker-grt4-1796710511-x-1 entity=cbartz/gh-runner-test endpoint=github.com", "event": "x_polling", "timestamp": "2026-12-08T06:42:45.063583+00:00"}
+{"event": "finished", "timestamp": "2026-12-08T06:45:45.063987+00:00"}

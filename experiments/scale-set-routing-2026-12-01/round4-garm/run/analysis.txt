@@ -1,0 +1,36 @@
+X poll capacity changes (GARM):
+  2026-12-08T06:18:03.664Z max_runners=1
+  2026-12-08T06:29:15.677Z max_runners=0
+  2026-12-08T06:42:43.114Z max_runners=2
+
+phase sample  first-on-Y(s)  Y-assignments  X-messages
+A     a-01            304.1              2  new job assigned@+622s, job completed@+622s
+A     a-02              3.4              3  -
+A     a-03              4.6              3  -
+A     a-04              3.3              3  -
+A     a-05              3.2              3  -
+A     a-06              3.6              3  -
+A     a-07              3.6              3  -
+A     a-08              3.5              3  -
+A     a-09              3.4              3  -
+A     a-10              3.8              3  -
+B     b-01              3.4              3  -
+B     b-02              3.3              2  -
+B     b-03              3.8              2  -
+B     b-04              4.6              2  new job assigned@+712s, job completed@+928s
+B     b-05              3.5              2  new job assigned@+887s, job completed@+895s
+B     b-06              3.4              2  -
+B     b-07              3.3              2  -
+B     b-08              3.5              2  -
+B     b-09              3.4              2  new job assigned@+768s
+B     b-10              3.6              2  -
+C     c-01                -              0  -
+C     c-02                -              0  -
+C     c-03                -              0  new job assigned@+115s, job completed@+320s
+2026-12-08T06:18:34.088779+00:00 x_updated {'flags': {'enabled': False}, 'enabled': None, 'max_runners': 1, 'min_idle_runners': None}
+2026-12-08T06:18:54.089170+00:00 window_start {'phase': 'A', 'count': 10, 'spacing': 30, 'tail': 330}
+2026-12-08T06:29:12.232606+00:00 x_updated {'flags': {'enabled': True, 'max_runners': 0, 'min_idle_runners': 0}, 'enabled': True, 'max_runners': None, 'min_idle_runners': None}
+2026-12-08T06:29:16.234599+00:00 window_start {'phase': 'B', 'count': 10, 'spacing': 30, 'tail': 330}
+2026-12-08T06:39:35.454555+00:00 y_stopped {}
+2026-12-08T06:39:45.455030+00:00 window_start {'phase': 'C', 'count': 3, 'spacing': 30, 'tail': 90}
+2026-12-08T06:42:21.053442+00:00 x_updated {'flags': {'max_runners': 2}, 'enabled': True, 'max_runners': 2, 'min_idle_runners': None}

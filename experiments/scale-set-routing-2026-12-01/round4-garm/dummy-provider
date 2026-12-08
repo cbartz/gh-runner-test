@@ -1,0 +1,10 @@
+#!/bin/sh
+# Experiment provider: never launches anything. Logs every call so we can
+# see whether GARM tried to scale X up.
+echo "$(date -u +%FT%T.%NZ) $GARM_COMMAND pool=$GARM_POOL_ID" >> $(dirname "$0")/run/provider-calls.log
+case "$GARM_COMMAND" in
+  ListInstances) echo "[]";;
+  CreateInstance) cat >/dev/null; echo "dummy provider: no instances" >&2; exit 1;;
+  GetInstance) echo "not found" >&2; exit 1;;
+  *) exit 0;;
+esac

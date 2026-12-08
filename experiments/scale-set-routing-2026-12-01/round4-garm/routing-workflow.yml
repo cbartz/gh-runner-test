@@ -1,0 +1,16 @@
+name: grt4-1796710511-routing
+on:
+  push:
+    branches: [grt4-1796710511-branch]
+  workflow_dispatch:
+    inputs:
+      probe:
+        required: true
+jobs:
+  routing:
+    name: routing (${{ inputs.probe }})
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: [grt4-1796710511-shared]
+    timeout-minutes: 5
+    steps:
+      - run: echo "${{ inputs.probe }}"

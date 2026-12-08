@@ -44,6 +44,37 @@ pothole for unlucky dispatches, no idle runners absorbing jobs. Caveats: lowerin
 jobs assigned *before* the flip still burn their ~300 s hold; and jobs targeting only
 this set's name pool until capacity returns.
 
+## Round 4 — end to end through GARM (2026-12-08)
+
+Rounds 1–3 talked to the broker directly. Round 4 repeats the disable-vs-capacity-zero
+comparison with **GARM managing scale set X** (built from `cloudbase/garm@20102174`, the
+commit `github-runner-operators` ships), and a bare driver listener Y on the same label at
+capacity 50 so it never saturates. A job held by X shows up as a ~300 s gap before its
+first assignment on Y. 10 jobs per arm, 30 s apart, 330 s tail.
+
+| Phase | X in GARM | Jobs held on X first | Notes |
+|---|---|---|---|
+| **A** | `enabled=false` | **1/10**, reached Y after **304 s** | GARM closed X's session on disable. Same signature as round 2 (2/12). |
+| **B** | `enabled=true, max_runners=0, min_idle_runners=0` (one update, from disabled) | **0/10**, all on Y in 3–5 s | GARM opened a new session and polled with `max_runners=0` 3.4 s after the update. |
+| **C** | Y stopped; X at 0, then `max_runners=2` | none during ~2.5 min at 0 | 0.8 s after the first capacity-2 poll, X received two backlog jobs (c-03, b-04). c-01/c-02 stayed queued: both slots were taken and the dummy provider never starts runners. |
+
+- The only message X got while at 0 was on the new session's first poll: phase A's a-01
+  "assigned" and "completed" in one batch, after a-01 had already moved to Y. It reads as
+  GitHub closing out the old assignment, not a new placement; GARM requested no runner.
+- **Conclusion:** the GARM recipe from round 3 holds end to end — keep the scale set
+  enabled and update it to `max_runners=0, min_idle_runners=0`. Disabling still leaks
+  jobs into a ~300 s hold.
+- Not covered: existing idle runners at max 0 (GARM's scale-down should remove them;
+  not observed), GitHub App auth, org-level scale sets, and the 3.4 s listener-restart
+  gap (no job happened to land in it).
+
+Setup: GARM ran locally with SQLite and `round4-garm/dummy-provider` (an external provider
+that launches nothing), PAT credentials, repository-level scale sets. `round4-garm/orchestrate.py`
+drives the phases (it expects `bin/garm-cli`, `bin/routing-test` built from `instrument/`,
+and a running, initialised GARM); `analyze.py` produces `run/analysis.txt` from
+`run/garm.log`, `run/y.jsonl` and `run/events.jsonl`. The dispatched workflow is
+`round4-garm/routing-workflow.yml`.
+
 ## Context
 
 Empirical characterization of how GitHub.com routes workflow jobs between runner
@@ -60,6 +91,7 @@ routing timelines. Summary of verdicts:
 | Job already assigned when the set's session is deleted | Re-assigned to a same-label standby after **~300.5 s**; its idle runner completed it |
 | **New** jobs dispatched after the session deletion | **Also routed to the dead set** (2/12 in the tested config), each paying one ~300 s cycle before hopping to the live set |
 | **Capacity-zero heartbeat** (live session polling `X-ScaleSetMaxCapacity: 0`) | **Zero placements** — 0/8 fresh, 0 re-dispatches, every poll HTTP 202. Same session flipped 0→8 released 6 stranded jobs in **0.689 s** |
+| **Through GARM** (round 4) | Disabled: 1/10 jobs held ~304 s. Enabled with `max_runners=0`: **0/10**; raising max released waiting jobs in 0.8 s |
 | Idle runner on a session-less set | Still receives and completes jobs (assignment is listener-independent) |
 | `PATCH {"enabled": false}` on the scale set | Silently ignored (HTTP 200, field stays `true`) |
 | Assignment hold time | ~300.5 s constant (all observations 292–307 s); no increasing backoff observed |
