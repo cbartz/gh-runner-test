@@ -1,0 +1,14 @@
+name: LXD tutorial smoke test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: lxd-tutorial-test
+    steps:
+      - name: Show the runner
+        run: |
+          hostname
+          uname -a
+          systemd-detect-virt
